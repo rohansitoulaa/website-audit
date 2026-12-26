@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{BUSINESS_SHORT}} Website Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Layout: a drawing-sheet report. Title block on top, single reading column, findings as numbered sheets. */
+/* BRAND (set per client from Firecrawl branding and the browser): --blue = the client's main colour (fills: donuts, bands, tabs, badges);
+   --on-blue = text on it; --blue-soft = light tint; --link = darker shade of the main colour for link text (keep 4.5:1);
+   --brand-2 = the client's dark neutral for bars. Font: --sans and the Google Fonts link above.
+   Values here are 2FORM's (orange #FBA21A, Roboto) as the example. */
+:root{
+  --paper:#F6F7F5; --sheet:#FFFFFF; --ink:#1B2230; --muted:#566070; --line:#D3D8DF; --blue:#FBA21A; --blue-soft:#FEF3E1;
+  --high:#A8241C; --high-bg:#FBEAE8; --med:#8A5300; --med-bg:#FBF0DF; --low:#3F5F2E; --low-bg:#EAF2E4;
+  --done:#2D6A4F; --imp:#7A8B2E; --work:#B7791F; --not:#A8241C; --na:#9AA3AE; --unk:#6B7FA6;
+  --sans:"Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif; --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#11151B; --sheet:#181D25; --ink:#E4E8EE; --muted:#A3ADBB; --line:#2E3642; --blue:#FBA21A; --blue-soft:#2B2316;
+  --high:#F08A80; --high-bg:#3A1C1A; --med:#E9B45C; --med-bg:#3A2C14; --low:#A9CC8E; --low-bg:#1F2C18;
+  --done:#6FC59A; --imp:#C3D16A; --work:#E9B45C; --not:#F08A80; --na:#6F7884; --unk:#93A7CF; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#11151B; --sheet:#181D25; --ink:#E4E8EE; --muted:#A3ADBB; --line:#2E3642; --blue:#FBA21A; --blue-soft:#2B2316;
+  --high:#F08A80; --high-bg:#3A1C1A; --med:#E9B45C; --med-bg:#3A2C14; --low:#A9CC8E; --low-bg:#1F2C18;
+  --done:#6FC59A; --imp:#C3D16A; --work:#E9B45C; --not:#F08A80; --na:#6F7884; --unk:#93A7CF; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;font-style:normal}
+em,i,cite,blockquote{font-style:normal}
+.wrap{max-width:980px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{line-height:1.25;text-wrap:balance;margin:0}
+h1{font-size:2.1rem;font-weight:700;letter-spacing:-0.01em}
+h2{font-size:1.5rem;font-weight:600;margin-bottom:14px}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--link)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+section{margin-top:44px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.titleblock{display:grid;grid-template-columns:1.4fr 1fr;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.tb-main{padding:24px;border-right:2px solid var(--ink);display:flex;flex-direction:column;gap:10px;min-width:0}
+.tb-main p{color:var(--muted);margin:0}
+.tb-cells{display:grid;grid-template-columns:1fr 1fr}
+.tb-cell{padding:10px 14px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);min-width:0}
+.tb-cell:nth-child(odd){border-left:none}
+.tb-cell .k{font-size:.78rem;color:var(--muted)}
+.tb-cell .v{font-family:var(--mono);font-size:.9rem;overflow-wrap:anywhere}
+@media (max-width:720px){.titleblock{grid-template-columns:1fr}.tb-main{border-right:none;border-bottom:2px solid var(--ink)}}
+.keyrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.key{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:14px}
+.key .n{font-family:var(--mono);font-size:1.8rem;font-weight:500}
+.key .l{color:var(--muted);font-size:.9rem}
+@media (max-width:640px){.keyrow{grid-template-columns:1fr}}
+ol.top{padding-left:22px;margin:0;display:grid;gap:8px}
+ul.plain{padding-left:20px;margin:0;display:grid;gap:6px}
+.chip{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.sev-High{background:var(--high-bg);color:var(--high);border-color:transparent;font-weight:500}
+.sev-Medium{background:var(--med-bg);color:var(--med);border-color:transparent;font-weight:500}
+.sev-Low{background:var(--low-bg);color:var(--low);border-color:transparent;font-weight:500}
+.finding{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:12px;border-left:6px solid var(--line)}
+.finding.High{border-left-color:var(--high)} .finding.Medium{border-left-color:var(--med)} .finding.Low{border-left-color:var(--low)}
+.findings{display:grid;gap:16px}
+.f-head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.f-id{font-family:var(--mono);color:var(--muted)}
+.f-meta{display:flex;flex-wrap:wrap;gap:6px}
+.f-grid{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;margin:0}
+.f-grid dt{color:var(--muted);font-size:.9rem}
+.f-grid dd{margin:0;min-width:0}
+@media (max-width:640px){.f-grid{grid-template-columns:1fr}.f-grid dt{margin-top:6px}}
+.shots{display:flex;gap:10px;flex-wrap:wrap}
+.shots a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);text-decoration:none;color:var(--muted);font-size:.78rem;width:220px;max-width:100%}
+.shots img{display:block;width:100%;height:140px;object-fit:cover;object-position:top}
+.shots span{display:block;padding:4px 8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.code{font-family:var(--mono);font-size:.85rem;overflow-wrap:anywhere}
+.tallies{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tally{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;gap:12px;align-items:center}
+.tally svg{flex:0 0 64px}
+.tally .t{font-weight:600;font-size:.95rem;line-height:1.3}
+.tally .c{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--muted);margin:10px 0 16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+details.sec{background:var(--sheet);border:1px solid var(--line);border-radius:10px;margin-top:10px}
+details.sec summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.sec .tscroll{border:none;border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+.rate{font-family:var(--mono);font-size:.78rem;font-weight:500;white-space:nowrap}
+.r-D{color:var(--done)} .r-C{color:var(--imp)} .r-N{color:var(--work)} .r-X{color:var(--not)} .r-R{color:var(--na)} .r-U{color:var(--unk)}
+.buckets{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:640px){.buckets{grid-template-columns:1fr}}
+.bucket{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px}
+.bucket h3{margin-bottom:6px}
+.bucket ul{margin:0;padding-left:18px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.gallery a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sheet);color:var(--muted);text-decoration:none;font-size:.8rem}
+.gallery img{width:100%;height:150px;object-fit:cover;object-position:top;display:block}
+.gallery span{display:block;padding:6px 8px}
+.note{background:var(--blue-soft);border-radius:10px;padding:14px 16px}
+footer{margin-top:56px;color:var(--muted);font-size:.85rem}
+[hidden]{display:none!important}
+:root{--on-blue:#1B2230;--link:#9C5A00;--brand-2:#4D4D4D}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--on-blue:#11151B;--link:#F7B850;--brand-2:#BDBDBD} }
+:root[data-theme="dark"]{--on-blue:#11151B;--link:#F7B850;--brand-2:#BDBDBD}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top, 0px);background:var(--paper);padding-block:12px;margin-top:16px;z-index:5;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-weight:600;font-size:.95rem;border:1px solid var(--line);background:var(--sheet);color:var(--ink);padding:8px 18px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--blue);color:var(--on-blue);border-color:var(--blue)}
+.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel > section:first-child{margin-top:24px}
+.donuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.donut{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:16px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.donut h3{font-size:1rem;line-height:1.3;min-height:2.6em;display:flex;align-items:center}
+.donut svg{width:140px;height:140px;max-width:100%}
+.donut .c{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.sheet-sec{margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.sheet-sec .tscroll{border:none;border-radius:0}
+.sheet-table{min-width:680px}
+.sheet-table thead th{background:var(--blue);color:var(--on-blue);font-size:.9rem}
+.sheet-table thead th:first-child{font-size:1.05rem}
+.sheet-table td{vertical-align:middle}
+.sheet-table .ev{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.bar{display:block;width:88px;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar > span{display:block;height:100%;border-radius:999px;background:var(--brand-2)}
+.bar.p-High > span{background:var(--high)} .bar.p-Medium > span{background:var(--work)} .bar.p-Low > span{background:var(--imp)}
+.plabel{font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-top:3px;display:block}
+.opps{display:grid;gap:16px}
+.opp{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:20px}
+.opp-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.opp-n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--blue);color:var(--on-blue);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:500}
+.opp-head h3{font-size:1.2rem}
+.opp-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.opp-body{grid-template-columns:1fr}}
+.opp-grid{display:grid;grid-template-columns:110px 1fr;gap:8px 14px;margin:0}
+.opp-grid dt{color:var(--muted);font-size:.9rem;font-weight:600}
+.opp-grid dd{margin:0;min-width:0}
+@media (max-width:480px){.opp-grid{grid-template-columns:1fr}.opp-grid dt{margin-top:6px}}
+.opp-ev.shots{align-content:start}
+.opp-ev.shots a{width:calc(50% - 5px)}
+.opp-cov{font-size:.85rem;margin:8px 0 0;width:100%}
+.firststep{margin-top:16px;border:2px solid var(--blue);border-radius:12px;padding:16px 20px;background:var(--blue-soft)}
+.firststep h3{margin-bottom:6px}
+.firststep p{margin:0}
+.titleblock{border-top:6px solid var(--blue)}
+.logobar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.logo-plate{background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;align-items:center}
+.logo-plate img{height:44px;width:auto;display:block}
+.logo-x{color:var(--muted);font-size:.85rem}
+.rc{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.rc svg{width:44px;height:19px;display:block}
+.rc span{font-weight:700;letter-spacing:-0.02em;font-size:1.05rem}
+.opp,.opp-body > *{min-width:0}
+@media (max-width:480px){.opp{padding:16px}}
+/* Phones: every report must read well at 390 px and 320 px (Rohan, 2026-12-04). */
+@media (max-width:640px){
+  h1{font-size:1.7rem}
+  .tabs .tab{padding:7px 14px;font-size:.9rem}
+  .sheet-table{min-width:0}
+  .sheet-table thead th{display:none}
+  .sheet-table thead th:first-child{display:block}
+  .sheet-table thead tr{display:block}
+  .sheet-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .sheet-table tbody td{display:block;border:none;padding:0}
+  .sheet-table tbody td:nth-child(1),.sheet-table tbody td:nth-child(2){grid-column:1/-1}
+  .sheet-table tbody td[data-label]::before{content:attr(data-label);display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px}
+  .bar{width:100%}
+  .opp-ev.shots a{width:100%}
+}
+</style>
+</head>
+<body>
+<!--
+  WEBSITE AUDIT REPORT TEMPLATE (v1, 2026-12-03)
+  How to use: copy to audits/<host>/<YYYY-MM-DD>/report.html, replace every {{PLACEHOLDER}},
+  rate every checklist row in the script at the bottom, copy one finding card per finding,
+  then publish with the Artifact tool, passing the screenshots/ folder as files.
+  Rules: no em dashes, no italics, no eyebrow labels, no "Claude" or evaluator label, "we would" voice,
+  no outside statistics without an opened source, no overall website score.
+  Ratings describe the WEBSITE: In place / Could be better / Weak / Missing / Not relevant / Not checked.
+  Reference example: audits/2-form.com/2026-12-03/report.html
+-->
+<div class="wrap">
+
+<header class="titleblock" aria-label="Report title block">
+  <div class="tb-main">
+    <div class="logobar">
+      <span class="logo-plate"><img src="brand/client-logo.jpg" alt="{{BUSINESS}} logo"></span>
+      <span class="logo-x">prepared by</span>
+      <span class="rc" aria-label="Revcadence"><svg viewBox="80 20 560 235" aria-hidden="true" focusable="false"><path d="M104 235 L121 235 C134 235 134 204 147 204 C160 204 160 235 173 235 C186 235 186 197 199 197 C212 197 212 235 225 235 C238 235 238 177 251 177 C264 177 264 235 277 235 C290 235 290 154 303 154 C316 154 316 235 329 235 C342 235 342 129 355 129 C368 129 368 235 381 235 C394 235 394 101 407 101 C420 101 420 235 433 235 C446 235 446 72 459 72 C472 72 472 235 485 235 C498 235 498 42 511 42 C524 42 524 235 537 235 L553 235" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg><span>revcadence</span></span>
+    </div>
+    <h1>{{BUSINESS}} website audit</h1>
+    <p>An expert review of {{DOMAIN}}: how the site gets found, how it loads, how it reads, and how it turns a visitor into an enquiry.</p>
+  </div>
+  <div class="tb-cells">
+    <div class="tb-cell"><div class="k">Site</div><div class="v">{{DOMAIN}}</div></div>
+    <div class="tb-cell"><div class="k">Business</div><div class="v">{{BUSINESS}}, {{CITY_STATE}}</div></div>
+    <div class="tb-cell"><div class="k">Evaluated</div><div class="v">{{DATE}}, {{TIME_RANGE}} ({{UTC_OFFSET}})</div></div>
+    <div class="tb-cell"><div class="k">Method</div><div class="v">Read-only expert review</div></div>
+    <div class="tb-cell"><div class="k">Pages reviewed</div><div class="v">{{PAGES_CHECKED}} of {{PAGES_TOTAL}}</div></div>
+    <div class="tb-cell"><div class="k">Version</div><div class="v">1.0 draft</div></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Report views">
+  <button class="tab" role="tab" data-tab="overview" aria-selected="true" id="t-overview">Overview</button>
+  <button class="tab" role="tab" data-tab="checklist" aria-selected="false" id="t-checklist">Checklist</button>
+  <button class="tab" role="tab" data-tab="audit" aria-selected="false" id="t-audit">Full audit</button>
+</nav>
+
+<!-- ============ TAB 1: OVERVIEW (the pitch; most clients read only this) ============ -->
+<div class="panel" id="p-overview" role="tabpanel" aria-labelledby="t-overview">
+<section id="summary" aria-labelledby="h-summary">
+  <h2 id="h-summary">Summary</h2>
+  <p>{{TWO_SENTENCES: one real strength of the business, then the core problem the site has}}</p>
+  <div class="keyrow">
+    <div class="key"><div class="n">{{KEY_1_NUMBER}}</div><div class="l">{{KEY_1_PLAIN_MEANING}}</div></div>
+    <div class="key"><div class="n">{{KEY_2_NUMBER}}</div><div class="l">{{KEY_2_PLAIN_MEANING}}</div></div>
+    <div class="key"><div class="n">{{KEY_3_NUMBER}}</div><div class="l">{{KEY_3_PLAIN_MEANING}}</div></div>
+  </div>
+  <p>The four biggest problems:</p>
+  <ol class="top">
+    <li><a href="#F-01">{{F-01 headline}}</a>{{, short reason}}</li>
+    <li><a href="#F-02">{{F-02 headline}}</a></li>
+    <li><a href="#F-03">{{F-03 headline}}</a></li>
+    <li><a href="#F-04">{{F-04 headline}}</a></li>
+  </ol>
+  <p class="muted" style="margin-top:12px">Every finding, with its evidence, is in the Full audit tab.</p>
+</section>
+
+<section id="glance" aria-labelledby="h-glance">
+  <h2 id="h-glance">Checklist at a glance</h2>
+  <p class="muted">How many checklist items each part of the site already gets right. A tally, not a score of the website; items we could not check are left out of the count.</p>
+  <div class="donuts" id="donut-grid"></div>
+</section>
+
+<section id="help" aria-labelledby="h-help">
+  <h2 id="h-help">Where we can help</h2>
+  <p>{{ONE_SENTENCE: what is already good, and what these three improvements achieve}}</p>
+  <div class="opps">
+    <!-- Copy this card three times. Group related findings into one opportunity. -->
+    <article class="opp">
+      <div class="opp-head"><span class="opp-n">1</span><h3>{{OPPORTUNITY_TITLE, for example Get found on Google}}</h3></div>
+      <div class="opp-body">
+        <dl class="opp-grid">
+          <dt>Today</dt><dd>{{What a visitor or Google meets today, concrete and observed}}</dd>
+          <dt>What we'd do</dt><dd>{{The bounded work we would do}}</dd>
+          <dt>What changes</dt><dd>{{What it means for the business, no promised numbers}}</dd>
+        </dl>
+        <div class="opp-ev shots">
+          <a href="screenshots/{{NN-name}}.jpg" target="_blank"><img src="screenshots/{{NN-name}}.jpg" alt="{{what the screenshot shows}}"><span>{{caption}}</span></a>
+          <a href="screenshots/{{NN-name}}.jpg" target="_blank"><img src="screenshots/{{NN-name}}.jpg" alt="{{what the screenshot shows}}"><span>{{caption}}</span></a>
+          <p class="muted opp-cov">Details: <a href="#F-01">F-01</a>, <a href="#F-02">F-02</a></p>
+        </div>
+      </div>
+    </article>
+  </div>
+  <div class="firststep">
+    <h3>Suggested first step</h3>
+    <p>{{The smallest useful start and why, plus a short call to confirm how the site is managed and how enquiries arrive}}</p>
+  </div>
+</section>
+</div>
+
+<!-- ============ TAB 2: CHECKLIST (sheet layout, rendered by the script) ============ -->
+<div class="panel" id="p-checklist" role="tabpanel" aria-labelledby="t-checklist" hidden>
+<section id="checklist" aria-labelledby="h-checklist">
+  <h2 id="h-checklist">Checklist</h2>
+  <p>Every item we checked, section by section. The rating describes the website: In place means the site already does it, Missing means the site does not do it at all, Weak and Could be better mean it is there but falls short, and Not checked means we could not test it from outside. Impact is how much the item matters to a visitor deciding to get in touch. Effort is the rough work to fix it. Priority appears only on items that fall short; it comes from the impact and how far the item falls short.</p>
+  <div class="legend" id="legend"></div>
+  <div id="sheet"></div>
+</section>
+</div>
+
+<!-- ============ TAB 3: FULL AUDIT ============ -->
+<div class="panel" id="p-audit" role="tabpanel" aria-labelledby="t-audit" hidden>
+<section id="working" aria-labelledby="h-working">
+  <h2 id="h-working">What works, and should stay</h2>
+  <ul class="plain">
+    <li>{{Concrete strength, with the detail that proves it}}</li>
+  </ul>
+</section>
+
+<section id="scope" aria-labelledby="h-scope">
+  <h2 id="h-scope">Scope and method</h2>
+  <p>This is an expert review of the public site, not a user test. We opened pages as a visitor would on desktop and phone, read the copy, measured what tools can measure, and compared the first screen with {{N}} local firms offering similar work. Nothing was submitted, booked or changed on the site.</p>
+  <div class="tscroll"><table>
+    <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Pages checked</td><td>{{All N real pages: status, title, headings, copy, next step}}</td></tr>
+      <tr><td>Pages viewed on screen</td><td>{{List; at least one per page type}}</td></tr>
+      <tr><td>Not reviewed</td><td>{{Anything left out and why}}</td></tr>
+      <tr><td>Viewports</td><td>Desktop 1440 x 900; mobile 390 x 844; narrow checks at {{360 and 320 px, or say not tested}}</td></tr>
+      <tr><td>Tools</td><td>Firecrawl (page discovery, text and status), curl (HTTP status codes), Chromium-based browser pane (screenshots, safe clicks, measurements by script), PageSpeed Insights with Lighthouse {{version}} (emulated mid-range phone, slow 4G)</td></tr>
+      <tr><td>Reference standards</td><td>WCAG 2.2 level AA as a reference point only, Nielsen's ten usability heuristics, the LIFT conversion model, Google Search Central and web.dev guidance</td></tr>
+      <tr><td>Data type</td><td>{{Lab only, or lab plus Google field data}}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="findings" aria-labelledby="h-findings">
+  <h2 id="h-findings">Findings, in priority order</h2>
+  <p class="muted">Severity: High means a visitor is likely to miss the offer, fail to reach contact, or the page is hidden from search. Medium means a visitor has to stop and work something out. Low means minor friction. Effort is a rough size: S is a setting or copy change, M is a design or platform change, L is a rebuild.</p>
+  <div class="findings">
+  <!-- Copy one card per finding. class="finding High|Medium|Low", ids F-01, F-02 ... in severity order. -->
+  <article class="finding High" id="F-01">
+    <div class="f-head"><span class="f-id">F-01</span><h3>{{Headline phrased as the fix}}</h3></div>
+    <div class="f-meta"><span class="chip sev-High">High</span><span class="chip">{{Reach: Sitewide / Key page / One place}}</span><span class="chip">Effort {{S/M/L}}</span><span class="chip">Confidence: {{high/medium/low}}</span></div>
+    <dl class="f-grid">
+      <dt>Where</dt><dd>{{Page, element, device}}</dd>
+      <dt>What we saw</dt><dd>{{Observed facts only, with measurements}}</dd>
+      <dt>Why it matters</dt><dd>{{Visitor consequence plus the principle, with a link to an opened source}}</dd>
+      <dt>Evidence</dt><dd><div class="shots">
+        <a href="screenshots/{{NN-name}}.jpg" target="_blank"><img src="screenshots/{{NN-name}}.jpg" alt="{{what it shows}}"><span>{{caption}}</span></a>
+      </div></dd>
+      <dt>What we'd do</dt><dd>{{Concrete work in "we would" voice}}</dd>
+      <dt>How we'd show it worked</dt><dd>{{Check or metric, no promised numbers}}</dd>
+    </dl>
+  </article>
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="h-limits">
+  <h2 id="h-limits">Limits of this audit</h2>
+  <div class="note">
+    <ul class="plain">
+      <li>Findings from a review are informed judgements. Visitor behaviour, enquiry numbers and search rankings were not observed.</li>
+      <li>Not tested: {{form submission and delivery, analytics setup, Search Console and indexing, rankings, screen readers, real phones, anything else}}.</li>
+      <li>{{Speed figures are single lab runs; say whether Google field data exists}}</li>
+      <li>Accessibility checks were a spot check against WCAG 2.2 AA. This report makes no claim about conformance.</li>
+      <li>The site can change after {{DATE}}.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="appendix" aria-labelledby="h-appendix">
+  <h2 id="h-appendix">Appendix</h2>
+  <h3 style="margin-bottom:10px">Screenshots</h3>
+  <div class="gallery">
+    <a href="screenshots/{{NN-name}}.jpg" target="_blank"><img src="screenshots/{{NN-name}}.jpg" alt="{{what it shows}}"><span>{{NN caption}}</span></a>
+  </div>
+
+  <h3 style="margin:24px 0 10px">Speed tests (Lighthouse {{version}}, mobile, slow 4G)</h3>
+  <div class="tscroll"><table>
+    <thead><tr><th>Page</th><th>Perf.</th><th>Access.</th><th>SEO</th><th>First paint</th><th>Main content</th><th>Blocking</th><th>Layout shift</th></tr></thead>
+    <tbody class="mono">
+      <tr><td>{{Home}}</td><td>{{}}</td><td>{{}}</td><td>{{}}</td><td>{{}} s</td><td>{{}} s</td><td>{{}} ms</td><td>{{}}</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:24px 0 10px">First-screen comparison</h3>
+  <div class="tscroll"><table>
+    <thead><tr><th>Firm</th><th>Says what it does in words on the first screen</th><th>Proof on the first screen</th></tr></thead>
+    <tbody>
+      <tr><td>{{BUSINESS}}</td><td>{{}}</td><td>{{}}</td></tr>
+      <tr><td>{{Peer 1}}</td><td>{{}}</td><td>{{}}</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:8px">{{How the peers were chosen; what was compared}}</p>
+
+  <h3 style="margin:24px 0 10px">Sources</h3>
+  <ul class="plain">
+    <li><a href="https://developers.google.com/search/docs/essentials/technical" target="_blank" rel="noopener">Google Search technical requirements</a>, Google Search Central</li>
+    <li><a href="https://developers.google.com/search/docs/crawling-indexing/special-tags" target="_blank" rel="noopener">Meta tags and attributes that Google supports</a>, Google Search Central</li>
+    <li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener">Web Vitals</a>, web.dev</li>
+    <li><a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">Web Content Accessibility Guidelines 2.2</a>, W3C</li>
+    <li><a href="https://www.w3.org/TR/WCAG-EM/" target="_blank" rel="noopener">WCAG-EM 2, Website Accessibility Conformance Evaluation Methodology</a>, W3C</li>
+    <li><a href="https://www.nngroup.com/articles/ux-expert-reviews/" target="_blank" rel="noopener">UX Expert Reviews</a> and <a href="https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/" target="_blank" rel="noopener">Severity Ratings for Usability Problems</a>, Nielsen Norman Group</li>
+    <li><a href="https://www.conversion.com/framework/the-lift-model/" target="_blank" rel="noopener">The LIFT Model</a>, Conversion</li>
+    <li><a href="https://cxl.com/blog/heuristic-analysis/" target="_blank" rel="noopener">Heuristic Analysis for UX</a>, CXL</li>
+  </ul>
+</section>
+</div>
+
+<footer>Prepared {{DATE}}. Evidence files sit beside this report in the audit folder.</footer>
+</div>
+
+<script>
+(function(){
+  var NAMES={D:"In place",C:"Could be better",N:"Weak",X:"Missing",R:"Not relevant",U:"Not checked"};
+  var COLORS={D:"--done",C:"--imp",N:"--work",X:"--not",R:"--na",U:"--unk"};
+  // CHECKLIST rows: [item, rating, evidence note]. Ratings describe the website:
+  // D In place, C Could be better, N Weak, X Missing, R Not relevant, U Not checked (never a guess).
+  var S=[
+   ["First screen",[
+    ["Clear in five seconds what the business does, for whom and where","U",""],
+    ["Headline states the offer in the visitor's words","U",""],
+    ["One main call to action visible without scrolling, mobile too","U",""],
+    ["Call-to-action label says what happens next","U",""],
+    ["Hero shows real work","U",""],
+    ["Nothing large covers the first screen","U",""],
+    ["First proof near the top","U",""]]],
+   ["Navigation, header and footer",[
+    ["Menu labels clear, about seven items","U",""],
+    ["Same menu everywhere, current page shown","U",""],
+    ["Logo returns home","U",""],
+    ["Contact reachable from every page","U",""],
+    ["Mobile menu opens and closes cleanly","U",""],
+    ["Sticky mobile header stays small","U",""],
+    ["Footer with contact, area, key links and privacy","U",""]]],
+   ["Offer and page flow",[
+    ["Pages answer buyer questions in order","U",""],
+    ["Each section leads into the next","U",""],
+    ["Process steps are concrete","U",""],
+    ["Cost addressed","U",""],
+    ["Objections answered","U",""],
+    ["Copy specific to this business","U",""],
+    ["Direct landing on an inner page works","U",""]]],
+   ["Proof and trust",[
+    ["Real work with context","U",""],
+    ["Testimonials carry names and roles","U",""],
+    ["Reviews link to where they live","U",""],
+    ["People behind the business visible","U",""],
+    ["Awards where they help","U",""],
+    ["Contact details real and consistent","U",""],
+    ["Site looks maintained","U",""]]],
+   ["Contact and conversion",[
+    ["Contact routes easy to use","U",""],
+    ["Call to action repeats down the page","U",""],
+    ["Form asks only what is needed, labels visible","U",""],
+    ["Form says what happens next and when","U",""],
+    ["Errors explained beside the field","U","Forms are never submitted in an audit."],
+    ["Booking tool works","U",""],
+    ["Form delivery and thank-you step","U","Needs the owner to confirm."]]],
+   ["Visual design and consistency",[
+    ["Small palette, no near-duplicate colours","U",""],
+    ["One type scale","U",""],
+    ["Buttons consistent, with states","U",""],
+    ["Icons from one set","U",""],
+    ["Spacing gives room","U",""],
+    ["Visual hierarchy","U",""],
+    ["Images sharp and well cropped","U",""],
+    ["Feels like one design","U",""]]],
+   ["Mobile",[
+    ["No sideways scroll or clipped text","U",""],
+    ["Body text at least 16 px","U",""],
+    ["Tap targets at least 24 px","U",""],
+    ["Layouts reflow","U",""],
+    ["Hover-only content has a tap alternative","U",""]]],
+   ["Usability heuristics",[
+    ["Visibility of system status","U",""],
+    ["Match with the real world","U",""],
+    ["User control and freedom","U",""],
+    ["Consistency and standards","U",""],
+    ["Error prevention","U",""],
+    ["Recognition rather than recall","U",""],
+    ["Flexibility and efficiency","U",""],
+    ["Aesthetic and minimalist design","U",""],
+    ["Help users recover from errors","U",""],
+    ["Help and documentation","U",""]]],
+   ["Performance (lab, mobile)",[
+    ["Main content within 2.5 s","U",""],
+    ["Layout does not jump","U",""],
+    ["Main thread stays free","U",""],
+    ["Images sized and in modern formats","U",""],
+    ["Fonts load cleanly","U",""],
+    ["Third-party scripts justified","U",""],
+    ["Real-visitor speed data","U",""]]],
+   ["Accessibility (spot check)",[
+    ["Text contrast at least 4.5 to 1","U",""],
+    ["Useful alt text","U",""],
+    ["One H1, headings in order","U",""],
+    ["Keyboard use and visible focus","U",""],
+    ["Form fields labelled","U",""],
+    ["Moving content can be paused","U",""],
+    ["Page language set","U",""]]],
+   ["Search and sharing",[
+    ["Unique title and description per page","U",""],
+    ["Indexable, one host, canonical","U",""],
+    ["Link preview tags","U",""],
+    ["Business structured data","U",""],
+    ["Sitemap and robots.txt","U",""],
+    ["Search Console, rankings, traffic","U","Needs owner access."]]],
+   ["Technical health",[
+    ["HTTPS and one-step redirects","U",""],
+    ["No error pages in key journeys","U",""],
+    ["No visible script errors","U",""],
+    ["Missing pages return 404 with a way back","U",""],
+    ["Privacy notice and consent","U",""]]]
+  ];
+  // Impact then effort per row, 1 low to 3 high, same order as above. Adjust per site where the default is wrong.
+  var IE=["32,31,31,21,21,21,21","21,21,11,31,22,11,21","32,21,31,21,21,22,31","32,31,21,21,21,21,11","31,31,21,21,21,11,31",
+          "11,11,21,11,11,22,21,11","31,21,21,31,11","22,21,11,32,11,11,21,11,21,11","32,21,22,21,11,12,21","21,11,21,21,21,11,11","22,32,11,21,11,31","21,32,11,11,21"];
+  function prio(rating, imp){
+    if(["C","N","X"].indexOf(rating)<0) return null;
+    if(imp===3 && rating!=="C") return "High";
+    if((imp===2 && rating!=="C") || (imp===3 && rating==="C")) return "Medium";
+    return "Low";
+  }
+  function bar(v, cls){ return '<span class="bar'+(cls?' '+cls:'')+'" role="img" aria-label="'+v+' of 3"><span style="width:'+Math.round(v/3*100)+'%"></span></span>'; }
+  var PV={High:3,Medium:2,Low:1};
+  var lg=document.getElementById("legend");
+  ["D","C","N","X","U","R"].forEach(function(k){var s=document.createElement("span");s.innerHTML='<span class="dot" style="background:var('+COLORS[k]+')"></span>'+NAMES[k];lg.appendChild(s);});
+  var dg=document.getElementById("donut-grid"), sheet=document.getElementById("sheet");
+  S.forEach(function(sec, si){
+    var ie=IE[si].split(",");
+    var c={D:0,C:0,N:0,X:0,R:0,U:0}; sec[1].forEach(function(r){c[r[1]]++;});
+    var applicable=c.D+c.C+c.N+c.X;
+    var r=56, circ=2*Math.PI*r, len=applicable?circ*c.D/applicable:0;
+    var d=document.createElement("div"); d.className="donut";
+    d.innerHTML='<h3>'+sec[0]+'</h3><svg viewBox="0 0 140 140" role="img" aria-label="'+c.D+' of '+applicable+' items done">'+
+      '<circle r="'+r+'" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="18"></circle>'+
+      '<circle r="'+r+'" cx="70" cy="70" fill="none" stroke="var(--blue)" stroke-width="18" stroke-dasharray="'+len+' '+(circ-len)+'" transform="rotate(-90 70 70)"></circle>'+
+      '<text x="70" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="22" fill="var(--ink)">'+c.D+'/'+applicable+'</text></svg>'+
+      '<div class="c">'+c.D+' of '+applicable+' in place</div><div class="c">'+[c.X?c.X+' missing':'', c.N?c.N+' weak':'', c.C?c.C+' could be better':''].filter(Boolean).join(', ')+'</div>'+(c.U?'<div class="c">'+c.U+' not checked</div>':'');
+    dg.appendChild(d);
+    var rows=sec[1].map(function(row, ri){
+      var imp=+ie[ri][0], eff=+ie[ri][1], p=prio(row[1], imp);
+      return '<tr><td>'+row[0]+'<span class="ev">'+row[2]+'</span></td><td><span class="rate r-'+row[1]+'">'+NAMES[row[1]]+'</span></td><td data-label="Impact">'+bar(imp)+'</td><td data-label="Effort">'+bar(eff)+'</td><td data-label="Priority">'+(p?bar(PV[p],'p-'+p)+'<span class="plabel">'+p+'</span>':'')+'</td></tr>';
+    }).join("");
+    var s=document.createElement("div"); s.className="sheet-sec";
+    s.innerHTML='<div class="tscroll"><table class="sheet-table"><thead><tr><th>'+sec[0]+' <span style="font-weight:400;font-size:.85rem">('+c.D+' of '+applicable+' in place)</span></th><th>Evaluation</th><th>Impact</th><th>Effort</th><th>Priority</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    sheet.appendChild(s);
+  });
+
+  // Tabs, routed on the hash so a view can be linked.
+  var tabs=[].slice.call(document.querySelectorAll(".tab")), panels=[].slice.call(document.querySelectorAll(".panel"));
+  function show(name, target){
+    panels.forEach(function(p){ p.hidden = p.id !== "p-"+name; });
+    tabs.forEach(function(t){ t.setAttribute("aria-selected", t.getAttribute("data-tab")===name ? "true" : "false"); });
+    var el = target && document.getElementById(target);
+    if(el) el.scrollIntoView(); else document.querySelector(".tabs").scrollIntoView();
+  }
+  function route(){
+    var h=location.hash.slice(1);
+    if(/^F-\d+$/.test(h)) show("audit", h);
+    else if(h==="checklist" || h==="audit") show(h);
+    else if(h) { var el=document.getElementById(h), p=el && el.closest(".panel"); if(p) show(p.id.slice(2), h); else show("overview"); }
+    else { panels.forEach(function(p){ p.hidden = p.id !== "p-overview"; }); }
+  }
+  tabs.forEach(function(t){ t.addEventListener("click", function(){
+    var name=t.getAttribute("data-tab"); show(name);
+    try { if(history.replaceState) history.replaceState(null, "", "#"+name); } catch(e) {}
+  }); });
+  [].slice.call(document.querySelectorAll('a[href^="#F-"]')).forEach(function(a){ a.addEventListener("click", function(ev){
+    var id=a.getAttribute("href").slice(1); ev.preventDefault(); show("audit", id);
+    try { if(history.replaceState) history.replaceState(null, "", "#"+id); } catch(e) {}
+  }); });
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>

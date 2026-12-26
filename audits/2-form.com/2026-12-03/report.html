@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2FORM Website Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Layout: a drawing-sheet report. Title block on top, single reading column, findings as numbered sheets. */
+:root{
+  --paper:#F6F7F5; --sheet:#FFFFFF; --ink:#1B2230; --muted:#566070; --line:#D3D8DF; --blue:#FBA21A; --blue-soft:#FEF3E1;
+  --high:#A8241C; --high-bg:#FBEAE8; --med:#8A5300; --med-bg:#FBF0DF; --low:#3F5F2E; --low-bg:#EAF2E4;
+  --done:#2D6A4F; --imp:#7A8B2E; --work:#B7791F; --not:#A8241C; --na:#9AA3AE; --unk:#6B7FA6;
+  --sans:"Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif; --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#11151B; --sheet:#181D25; --ink:#E4E8EE; --muted:#A3ADBB; --line:#2E3642; --blue:#FBA21A; --blue-soft:#2B2316;
+  --high:#F08A80; --high-bg:#3A1C1A; --med:#E9B45C; --med-bg:#3A2C14; --low:#A9CC8E; --low-bg:#1F2C18;
+  --done:#6FC59A; --imp:#C3D16A; --work:#E9B45C; --not:#F08A80; --na:#6F7884; --unk:#93A7CF; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#11151B; --sheet:#181D25; --ink:#E4E8EE; --muted:#A3ADBB; --line:#2E3642; --blue:#FBA21A; --blue-soft:#2B2316;
+  --high:#F08A80; --high-bg:#3A1C1A; --med:#E9B45C; --med-bg:#3A2C14; --low:#A9CC8E; --low-bg:#1F2C18;
+  --done:#6FC59A; --imp:#C3D16A; --work:#E9B45C; --not:#F08A80; --na:#6F7884; --unk:#93A7CF; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;font-style:normal}
+em,i,cite,blockquote{font-style:normal}
+.wrap{max-width:980px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{line-height:1.25;text-wrap:balance;margin:0}
+h1{font-size:2.1rem;font-weight:700;letter-spacing:-0.01em}
+h2{font-size:1.5rem;font-weight:600;margin-bottom:14px}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--link)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+section{margin-top:44px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.titleblock{display:grid;grid-template-columns:1.4fr 1fr;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.tb-main{padding:24px;border-right:2px solid var(--ink);display:flex;flex-direction:column;gap:10px;min-width:0}
+.tb-main p{color:var(--muted);margin:0}
+.tb-cells{display:grid;grid-template-columns:1fr 1fr}
+.tb-cell{padding:10px 14px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);min-width:0}
+.tb-cell:nth-child(odd){border-left:none}
+.tb-cell .k{font-size:.78rem;color:var(--muted)}
+.tb-cell .v{font-family:var(--mono);font-size:.9rem;overflow-wrap:anywhere}
+@media (max-width:720px){.titleblock{grid-template-columns:1fr}.tb-main{border-right:none;border-bottom:2px solid var(--ink)}}
+.keyrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.key{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:14px}
+.key .n{font-family:var(--mono);font-size:1.8rem;font-weight:500}
+.key .l{color:var(--muted);font-size:.9rem}
+@media (max-width:640px){.keyrow{grid-template-columns:1fr}}
+ol.top{padding-left:22px;margin:0;display:grid;gap:8px}
+ul.plain{padding-left:20px;margin:0;display:grid;gap:6px}
+.chip{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.sev-High{background:var(--high-bg);color:var(--high);border-color:transparent;font-weight:500}
+.sev-Medium{background:var(--med-bg);color:var(--med);border-color:transparent;font-weight:500}
+.sev-Low{background:var(--low-bg);color:var(--low);border-color:transparent;font-weight:500}
+.finding{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:12px;border-left:6px solid var(--line)}
+.finding.High{border-left-color:var(--high)} .finding.Medium{border-left-color:var(--med)} .finding.Low{border-left-color:var(--low)}
+.findings{display:grid;gap:16px}
+.f-head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.f-id{font-family:var(--mono);color:var(--muted)}
+.f-meta{display:flex;flex-wrap:wrap;gap:6px}
+.f-grid{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;margin:0}
+.f-grid dt{color:var(--muted);font-size:.9rem}
+.f-grid dd{margin:0;min-width:0}
+@media (max-width:640px){.f-grid{grid-template-columns:1fr}.f-grid dt{margin-top:6px}}
+.shots{display:flex;gap:10px;flex-wrap:wrap}
+.shots a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);text-decoration:none;color:var(--muted);font-size:.78rem;width:220px;max-width:100%}
+.shots img{display:block;width:100%;height:140px;object-fit:cover;object-position:top}
+.shots span{display:block;padding:4px 8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.code{font-family:var(--mono);font-size:.85rem;overflow-wrap:anywhere}
+.tallies{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tally{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;gap:12px;align-items:center}
+.tally svg{flex:0 0 64px}
+.tally .t{font-weight:600;font-size:.95rem;line-height:1.3}
+.tally .c{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--muted);margin:10px 0 16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+details.sec{background:var(--sheet);border:1px solid var(--line);border-radius:10px;margin-top:10px}
+details.sec summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.sec .tscroll{border:none;border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+.rate{font-family:var(--mono);font-size:.78rem;font-weight:500;white-space:nowrap}
+.r-D{color:var(--done)} .r-C{color:var(--imp)} .r-N{color:var(--work)} .r-X{color:var(--not)} .r-R{color:var(--na)} .r-U{color:var(--unk)}
+.buckets{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:640px){.buckets{grid-template-columns:1fr}}
+.bucket{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px}
+.bucket h3{margin-bottom:6px}
+.bucket ul{margin:0;padding-left:18px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.gallery a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sheet);color:var(--muted);text-decoration:none;font-size:.8rem}
+.gallery img{width:100%;height:150px;object-fit:cover;object-position:top;display:block}
+.gallery span{display:block;padding:6px 8px}
+.note{background:var(--blue-soft);border-radius:10px;padding:14px 16px}
+footer{margin-top:56px;color:var(--muted);font-size:.85rem}
+[hidden]{display:none!important}
+:root{--on-blue:#1B2230;--link:#9C5A00;--brand-2:#4D4D4D}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--on-blue:#11151B;--link:#F7B850;--brand-2:#BDBDBD} }
+:root[data-theme="dark"]{--on-blue:#11151B;--link:#F7B850;--brand-2:#BDBDBD}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top, 0px);background:var(--paper);padding-block:12px;margin-top:16px;z-index:5;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-weight:600;font-size:.95rem;border:1px solid var(--line);background:var(--sheet);color:var(--ink);padding:8px 18px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--blue);color:var(--on-blue);border-color:var(--blue)}
+.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel > section:first-child{margin-top:24px}
+.donuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.donut{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:16px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.donut h3{font-size:1rem;line-height:1.3;min-height:2.6em;display:flex;align-items:center}
+.donut svg{width:140px;height:140px;max-width:100%}
+.donut .c{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.sheet-sec{margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.sheet-sec .tscroll{border:none;border-radius:0}
+.sheet-table{min-width:680px}
+.sheet-table thead th{background:var(--blue);color:var(--on-blue);font-size:.9rem}
+.sheet-table thead th:first-child{font-size:1.05rem}
+.sheet-table td{vertical-align:middle}
+.sheet-table .ev{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.bar{display:block;width:88px;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar > span{display:block;height:100%;border-radius:999px;background:var(--brand-2)}
+.bar.p-High > span{background:var(--high)} .bar.p-Medium > span{background:var(--work)} .bar.p-Low > span{background:var(--imp)}
+.plabel{font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-top:3px;display:block}
+.opps{display:grid;gap:16px}
+.opp{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:20px}
+.opp-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.opp-n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--blue);color:var(--on-blue);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:500}
+.opp-head h3{font-size:1.2rem}
+.opp-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.opp-body{grid-template-columns:1fr}}
+.opp-grid{display:grid;grid-template-columns:110px 1fr;gap:8px 14px;margin:0}
+.opp-grid dt{color:var(--muted);font-size:.9rem;font-weight:600}
+.opp-grid dd{margin:0;min-width:0}
+@media (max-width:480px){.opp-grid{grid-template-columns:1fr}.opp-grid dt{margin-top:6px}}
+.opp-ev.shots{align-content:start}
+.opp-ev.shots a{width:calc(50% - 5px)}
+.opp-cov{font-size:.85rem;margin:8px 0 0;width:100%}
+.firststep{margin-top:16px;border:2px solid var(--blue);border-radius:12px;padding:16px 20px;background:var(--blue-soft)}
+.firststep h3{margin-bottom:6px}
+.firststep p{margin:0}
+.titleblock{border-top:6px solid var(--blue)}
+.logobar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.logo-plate{background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;align-items:center}
+.logo-plate img{height:44px;width:auto;display:block}
+.logo-x{color:var(--muted);font-size:.85rem}
+.rc{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.rc svg{width:44px;height:19px;display:block}
+.rc span{font-weight:700;letter-spacing:-0.02em;font-size:1.05rem}
+.opp,.opp-body > *{min-width:0}
+@media (max-width:480px){.opp{padding:16px}}
+/* Phones: every report must read well at 390 px and 320 px (Rohan, 2026-12-04). */
+@media (max-width:640px){
+  h1{font-size:1.7rem}
+  .tabs .tab{padding:7px 14px;font-size:.9rem}
+  .sheet-table{min-width:0}
+  .sheet-table thead th{display:none}
+  .sheet-table thead th:first-child{display:block}
+  .sheet-table thead tr{display:block}
+  .sheet-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .sheet-table tbody td{display:block;border:none;padding:0}
+  .sheet-table tbody td:nth-child(1),.sheet-table tbody td:nth-child(2){grid-column:1/-1}
+  .sheet-table tbody td[data-label]::before{content:attr(data-label);display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px}
+  .bar{width:100%}
+  .opp-ev.shots a{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="titleblock" aria-label="Report title block">
+  <div class="tb-main">
+    <div class="logobar">
+      <span class="logo-plate"><img src="brand/client-logo.jpg" alt="2FORM Architecture logo"></span>
+      <span class="logo-x">prepared by</span>
+      <span class="rc" aria-label="Revcadence"><svg viewBox="80 20 560 235" aria-hidden="true" focusable="false"><path d="M104 235 L121 235 C134 235 134 204 147 204 C160 204 160 235 173 235 C186 235 186 197 199 197 C212 197 212 235 225 235 C238 235 238 177 251 177 C264 177 264 235 277 235 C290 235 290 154 303 154 C316 154 316 235 329 235 C342 235 342 129 355 129 C368 129 368 235 381 235 C394 235 394 101 407 101 C420 101 420 235 433 235 C446 235 446 72 459 72 C472 72 472 235 485 235 C498 235 498 42 511 42 C524 42 524 235 537 235 L553 235" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg><span>revcadence</span></span>
+    </div>
+    <h1>2FORM Architecture website audit</h1>
+    <p>An expert review of 2-form.com: how the site gets found, how it loads, how it reads, and how it turns a visitor into an enquiry.</p>
+  </div>
+  <div class="tb-cells">
+    <div class="tb-cell"><div class="k">Site</div><div class="v">2-form.com</div></div>
+    <div class="tb-cell"><div class="k">Business</div><div class="v">2FORM Architecture, Eugene, OR</div></div>
+    <div class="tb-cell"><div class="k">Evaluated</div><div class="v">3 Dec 2026, 15:58 to 16:22 (UTC+05:45)</div></div>
+    <div class="tb-cell"><div class="k">Method</div><div class="v">Read-only expert review</div></div>
+    <div class="tb-cell"><div class="k">Pages reviewed</div><div class="v">All 73 pages, plus 21 menu addresses</div></div>
+    <div class="tb-cell"><div class="k">Version</div><div class="v">1.0 draft</div></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Report views">
+  <button class="tab" role="tab" data-tab="overview" aria-selected="true" id="t-overview">Overview</button>
+  <button class="tab" role="tab" data-tab="checklist" aria-selected="false" id="t-checklist">Checklist</button>
+  <button class="tab" role="tab" data-tab="audit" aria-selected="false" id="t-audit">Full audit</button>
+</nav>
+
+<div class="panel" id="p-overview" role="tabpanel" aria-labelledby="t-overview">
+<section id="summary" aria-labelledby="h-summary">
+  <h2 id="h-summary">Summary</h2>
+  <p>2FORM's site has what most architecture sites lack: real project stories with names and places, fifteen named client testimonials, a clear six-phase process, and a page that talks openly about fees. The trouble is that a visitor has to dig for all of it, and search engines are being sent to error pages.</p>
+  <div class="keyrow">
+    <div class="key"><div class="n">16 of 21</div><div class="l">addresses the menu links to return a "not found" (404) code to search engines</div></div>
+    <div class="key"><div class="n">11.1 s</div><div class="l">until the home page photo appears on a mid-range phone (lab test; Google calls over 4 s poor)</div></div>
+    <div class="key"><div class="n">72 of 73</div><div class="l">pages end with no button or link to get in touch</div></div>
+  </div>
+  <p>The four biggest problems:</p>
+  <ol class="top">
+    <li><a href="#F-01" data-goto="F-01">Point every menu link at the page's working address</a>, so search engines stop meeting error codes.</li>
+    <li><a href="#F-02">Say what 2FORM designs, for whom and where on the home page's first screen</a>, with a button for the free consultation.</li>
+    <li><a href="#F-03">Show the first home page photo within 2.5 seconds on phones</a>.</li>
+    <li><a href="#F-04">Make the contact page fit phones and make Send look like a button</a>.</li>
+  </ol>
+  <p class="muted" style="margin-top:12px">Every finding, with its evidence, is in the Full audit tab.</p>
+</section>
+
+<section id="glance" aria-labelledby="h-glance">
+  <h2 id="h-glance">Checklist at a glance</h2>
+  <p class="muted">How many checklist items each part of the site already gets right. A tally, not a score of the website; items we could not check are left out of the count.</p>
+  <div class="donuts" id="donut-grid"></div>
+</section>
+
+<section id="help" aria-labelledby="h-help">
+  <h2 id="h-help">Where we can help</h2>
+  <p>The work and the reputation are already there. These three improvements make sure people find them, understand them in seconds, and can get in touch easily from a phone.</p>
+  <div class="opps">
+
+    <article class="opp">
+      <div class="opp-head"><span class="opp-n">1</span><h3>Get found on Google</h3></div>
+      <div class="opp-body">
+        <dl class="opp-grid">
+          <dt>Today</dt><dd>16 of the 21 addresses the menu links to send Google to a "not found" error page, even though visitors see the page fine, and none of the seven category headings shows any content. After loading, each page's title is swapped for a generic "2FORM Architecture", and the sitemap lists 991 addresses, most of them single gallery photos.</dd>
+          <dt>What we'd do</dt><dd>Point every link at the working page address, keep each page's own title and main heading, trim the sitemap to the real pages, send www.2-form.com to one address, and add the business details Google reads (name, address, phone, type of firm).</dd>
+          <dt>What changes</dt><dd>Every page becomes eligible to appear in Google again, so a search for a custom home or clinic architect in Eugene has a 2FORM page to land on, not only the home page.</dd>
+        </dl>
+        <div class="opp-ev">
+          <div class="tscroll"><table>
+            <thead><tr><th>Menu link Google follows</th><th>Answer</th></tr></thead>
+            <tbody class="mono"><tr><td>/WHAT%20WE%20DO/Process/</td><td>404</td></tr><tr><td>/WHO%20WE%20ARE/About/</td><td>404</td></tr><tr><td>/START%20YOUR%20PROJECT/</td><td>404</td></tr><tr><td>/WHAT-WE-DO/Process/1</td><td>200</td></tr></tbody>
+          </table></div>
+          <p class="muted opp-cov">Details: <a href="#F-01">F-01</a>, <a href="#F-07">F-07</a>, <a href="#F-08">F-08</a>, <a href="#F-12">F-12</a></p>
+        </div>
+      </div>
+    </article>
+
+    <article class="opp">
+      <div class="opp-head"><span class="opp-n">2</span><h3>A first screen that says who you are</h3></div>
+      <div class="opp-body">
+        <dl class="opp-grid">
+          <dt>Today</dt><dd>The home page is a photo slideshow with no words. On a phone it stays white for about 7 seconds, and in Google's mobile test the first photo takes 11.1 seconds. The awards and fifteen named testimonials sit two clicks away, and twelve project pages show photos with no words at all.</dd>
+          <dt>What we'd do</dt><dd>Keep the photography and add one line on what 2FORM designs and where, a "Book a free one-hour consultation" button, and two recent awards. Make the first photo load in under 2.5 seconds on a phone, and give every project page its short story: place, year, team and the problem it solved.</dd>
+          <dt>What changes</dt><dd>A first-time visitor knows within seconds that you design homes, housing and healthcare buildings across Oregon, sees why to trust you, and has one obvious next step.</dd>
+        </dl>
+        <div class="opp-ev shots">
+          <a href="screenshots/03-home-mobile-at-7s.jpg" target="_blank"><img src="screenshots/03-home-mobile-at-7s.jpg" alt="2FORM home page on a phone at 7 seconds, still blank"><span>Phone, at 7 s</span></a>
+          <a href="screenshots/04-home-mobile-at-15s.jpg" target="_blank"><img src="screenshots/04-home-mobile-at-15s.jpg" alt="2FORM home page on a phone once loaded: a photo with no words"><span>Phone, loaded</span></a>
+          <p class="muted opp-cov">Details: <a href="#F-02">F-02</a>, <a href="#F-03">F-03</a>, <a href="#F-09">F-09</a>, <a href="#F-13">F-13</a></p>
+        </div>
+      </div>
+    </article>
+
+    <article class="opp">
+      <div class="opp-head"><span class="opp-n">3</span><h3>Make getting in touch easy on a phone</h3></div>
+      <div class="opp-body">
+        <dl class="opp-grid">
+          <dt>Today</dt><dd>On a phone the contact page is cut off at the right edge, Send looks like plain grey text, and the phone number cannot be tapped. 72 of the 73 pages end with no button or link to get in touch, and the light grey text is hard to read.</dd>
+          <dt>What we'd do</dt><dd>Rebuild the contact form for phones with a clear Send button, add tap-to-call and email, darken the text, and end every key page with a consultation button.</dd>
+          <dt>What changes</dt><dd>Fewer people give up between reading about your process and asking for a consultation, and with the Google Tag Manager already on the site, every form sent and phone tap can be counted.</dd>
+        </dl>
+        <div class="opp-ev shots">
+          <a href="screenshots/08-contact-mobile-top.jpg" target="_blank"><img src="screenshots/08-contact-mobile-top.jpg" alt="Contact page on a phone, text cut off at the right edge"><span>Contact page, phone</span></a>
+          <a href="screenshots/10-contact-mobile-send.jpg" target="_blank"><img src="screenshots/10-contact-mobile-send.jpg" alt="Faint grey Send text on the contact form"><span>The Send button</span></a>
+          <p class="muted opp-cov">Details: <a href="#F-04">F-04</a>, <a href="#F-05">F-05</a>, <a href="#F-06">F-06</a>, <a href="#F-10">F-10</a></p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+  <div class="firststep">
+    <h3>Suggested first step</h3>
+    <p>Start with getting found on Google. It is the quickest of the three, and the other two only pay off once people can reach the pages. A 30-minute call is enough to confirm how the site is managed today and how enquiries reach the team.</p>
+  </div>
+</section>
+</div>
+
+<div class="panel" id="p-checklist" role="tabpanel" aria-labelledby="t-checklist" hidden>
+<section id="checklist" aria-labelledby="h-checklist">
+  <h2 id="h-checklist">Checklist</h2>
+  <p>Every item we checked, section by section. The rating describes the website: In place means the site already does it, Missing means the site does not do it at all, Weak and Could be better mean it is there but falls short, and Not checked means we could not test it from outside. Impact is how much the item matters to a visitor deciding to get in touch. Effort is the rough work to fix it. Priority appears only on items that fall short; it comes from the impact and how far the item falls short.</p>
+  <div class="legend" id="legend"></div>
+  <div id="sheet"></div>
+</section>
+</div>
+
+<div class="panel" id="p-audit" role="tabpanel" aria-labelledby="t-audit" hidden>
+<section id="working" aria-labelledby="h-working">
+  <h2 id="h-working">What works, and should stay</h2>
+  <ul class="plain">
+    <li>Project pages tell a real story. The Wolverine Residence page names the architect, contractor, photographer, year and town, explains the steep three-sided site, and ends with the owner's own words.</li>
+    <li>Fifteen testimonials carry full names, roles and organisations, from a medical director in Roseburg to the executive director of a county housing authority and a University of Oregon project manager.</li>
+    <li>The Cost + Investment page explains the four common fee models and gives a typical range. Few architects publish this, and it answers the first question most people ask.</li>
+    <li>The Process page walks through six phases in plain words, from Pre-Design to Construction Administration.</li>
+    <li>The contact page offers a free one-hour consultation, gives the office address and phone, and asks what stage the project is at, which helps the team prepare.</li>
+    <li>A long awards record: AIA People's Choice awards from 2001 to 2019, Best of Houzz in eight years, and 2nd place Best Architect in Eugene Weekly's Best of Eugene 2026.</li>
+    <li>The photography is professional and the layout is calm, with plenty of white space.</li>
+    <li>On mobile, the menu opens to a large, easy list and the Process page reflows well.</li>
+    <li>Behind the scenes: page-specific titles and descriptions in the HTML, canonical tags, http redirects to https, and a considered robots.txt that welcomes AI search assistants but blocks AI training crawlers.</li>
+  </ul>
+</section>
+
+<section id="scope" aria-labelledby="h-scope">
+  <h2 id="h-scope">Scope and method</h2>
+  <p>This is an expert review of the public site, not a user test. We opened pages as a visitor would on desktop and phone, read the copy, measured what tools can measure, and compared the first screen with two Eugene firms offering similar work. Nothing was submitted, booked or changed on the site.</p>
+  <div class="tscroll"><table>
+    <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Pages rendered and viewed</td><td>Home, Process, Start Your Project (contact), Wolverine Residence, the Commercial heading address</td></tr>
+      <tr><td>Pages checked</td><td>All 73 real pages (homepage, 10 information pages, 62 project pages) and the 21 addresses the menu links to: status code, title, headings, copy, quotes, next step and images. Full list in <a href="all-pages.csv">all-pages.csv</a>.</td></tr>
+      <tr><td>Not reviewed</td><td>Screens of individual project pages beyond Wolverine (they share one layout), and the protected River Loop content</td></tr>
+      <tr><td>Viewports</td><td>Desktop 1440 x 900; mobile 390 x 844 (emulated). 360 and 320 px not tested.</td></tr>
+      <tr><td>Tools</td><td>Firecrawl (page discovery, text and status), curl (HTTP status codes), Chromium-based browser pane (screenshots, safe clicks, measurements by script), PageSpeed Insights with Lighthouse 13.6.0 (emulated Moto G Power, slow 4G)</td></tr>
+      <tr><td>Reference standards</td><td>WCAG 2.2 level AA as a reference point only, Nielsen's ten usability heuristics, the LIFT conversion model, Google Search Central and web.dev guidance</td></tr>
+      <tr><td>Data type</td><td>Lab data only. Google has no real-visitor speed data for this site.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:10px">Note on tools: Firecrawl's full-page screenshots captured this site before its content faded in, and the page is locked to one screen height, so its screenshots show only the menu. All screenshots in this report come from the browser pane.</p>
+</section>
+
+<section id="findings" aria-labelledby="h-findings">
+  <h2 id="h-findings">Findings</h2>
+  <p class="muted">Severity: High means a visitor is likely to miss the offer, fail to reach contact, or the page is hidden from search. Medium means a visitor has to stop and work something out. Low means minor friction. Effort is a rough size: S is a setting or copy change, M is a design or platform change, L is a rebuild.</p>
+  <div class="findings">
+
+  <article class="finding High" id="F-01">
+    <div class="f-head"><span class="f-id">F-01</span><h3>Point every menu link at the page's working address</h3></div>
+    <div class="f-meta"><span class="chip sev-High">High</span><span class="chip">Sitewide</span><span class="chip">Effort S to M</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>Where</dt><dd>Desktop sidebar and mobile menu, on every page</dd>
+      <dt>What we saw</dt><dd>The menu links use addresses with spaces, such as <span class="code">/WHAT%20WE%20DO/Process/</span>. The server answers those with status 404 (not found) and sends a copy of the home page, including the home page title and a canonical tag pointing to the home page. The same pages exist at hyphenated addresses such as <span class="code">/WHAT-WE-DO/Process/1</span>, which answer 200 and are the ones listed in the sitemap. Visitors still see the right page because the site's script draws it after loading, so the problem is invisible from the outside.</dd>
+      <dt>Why it matters</dt><dd>Google indexes only pages that answer 200; error pages are not indexed (<a href="https://developers.google.com/search/docs/essentials/technical" target="_blank" rel="noopener">Google Search Central, technical requirements</a>). Every link inside the site points search engines at an error. The sitemap still offers Google the working addresses, which limits the damage, but the site contradicts itself. Whether Google has indexed the main pages is unknown without Search Console access.</dd>
+      <dt>Evidence</dt><dd><div class="tscroll"><table>
+        <thead><tr><th>Address</th><th>Status</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td class="code">/WHAT%20WE%20DO/Process/</td><td class="mono">404</td><td>Body identical to the home page HTML</td></tr>
+          <tr><td class="code">/WHAT-WE-DO/Process/1</td><td class="mono">200</td><td>Own title, canonical and text</td></tr>
+          <tr><td class="code">/WHO%20WE%20ARE/About/</td><td class="mono">404</td><td>Home page copy</td></tr>
+          <tr><td class="code">/START%20YOUR%20PROJECT/</td><td class="mono">404</td><td>The contact page link in the menu</td></tr>
+          <tr><td class="code">All 21 menu addresses</td><td class="mono">16 x 404</td><td>11 of 14 sub-item addresses and 5 of 7 category headings; the other two headings load a blank page titled "404 - Page not found"</td></tr>
+          <tr><td class="code">All 73 sitemap pages</td><td class="mono">73 x 200</td><td>The real pages themselves all work</td></tr>
+        </tbody></table></div><p class="muted" style="margin:6px 0 0">curl and Firecrawl, 3 Dec 2026. Full list: <a href="all-pages.csv">all-pages.csv</a>.</p></dd>
+      <dt>Try it</dt><dd>Run any HTTP status checker on <span class="code">https://2-form.com/WHAT%20WE%20DO/Process/</span> and then on <span class="code">https://2-form.com/WHAT-WE-DO/Process/1</span>.</dd>
+      <dt>What we'd do</dt><dd>Relink every menu item to its working page address and send the old spaced addresses to the right pages with permanent (301) redirects. The site runs on Portfoliobox; if the platform cannot do this, we would set out the options with you before changing anything bigger.</dd>
+      <dt>How we'd show it worked</dt><dd>Every menu link answers 200 in a status check, and Search Console's Page indexing report lists the main pages as indexed.</dd>
+    </dl>
+  </article>
+
+  <article class="finding High" id="F-02">
+    <div class="f-head"><span class="f-id">F-02</span><h3>Say what 2FORM designs, for whom and where on the home page's first screen</h3></div>
+    <div class="f-meta"><span class="chip sev-High">High</span><span class="chip">Home page</span><span class="chip">Effort M</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>Where</dt><dd>Home page, desktop and mobile</dd>
+      <dt>What we saw</dt><dd>The home page is a single screen: the menu and a project slideshow. The only words are menu labels and the tagline inside the logo image. On a phone it is a full-screen photo with a white logo over it, and no words or button. In Firecrawl's search index the home page snippet reads only "© 2FORM Architecture".</dd>
+      <dt>Why it matters</dt><dd>A first-time visitor cannot tell whether the firm designs homes, clinics or both, or where it works, without opening the menu (Nielsen heuristic 6, recognition rather than recall; LIFT model, value proposition and clarity). Both Eugene firms we compared state what they do in words on their first screen.</dd>
+      <dt>Evidence</dt><dd><div class="shots">
+        <a href="screenshots/02-home-desktop-loaded.jpg" target="_blank"><img src="screenshots/02-home-desktop-loaded.jpg" alt="2FORM home page on desktop: sidebar menu and a project photo, no headline"><span>Home, desktop, loaded</span></a>
+        <a href="screenshots/04-home-mobile-at-15s.jpg" target="_blank"><img src="screenshots/04-home-mobile-at-15s.jpg" alt="2FORM home page on mobile: full-screen interior photo, no text"><span>Home, mobile, at 15 s</span></a>
+        <a href="screenshots/14-peer-arborsouth-mobile.jpg" target="_blank"><img src="screenshots/14-peer-arborsouth-mobile.jpg" alt="Arbor South mobile home page with a headline about sustainable architecture from Eugene since 1983"><span>Peer: Arbor South, mobile</span></a>
+      </div></dd>
+      <dt>What we'd do</dt><dd>Keep the photography, it is the strongest asset, and add one line and one button over or beside it. For example: "Architects for custom homes, remodels, housing and healthcare buildings across Oregon, from Eugene since 2002." Button: "Book a free one-hour consultation", which brings forward the offer already made on the contact page.</dd>
+      <dt>How we'd show it worked</dt><dd>The line and button are visible on the first screen at 390 and 1440 px wide. Track clicks on the button.</dd>
+    </dl>
+  </article>
+
+  <article class="finding High" id="F-03">
+    <div class="f-head"><span class="f-id">F-03</span><h3>Show the first home page photo within 2.5 seconds on phones</h3></div>
+    <div class="f-meta"><span class="chip sev-High">High</span><span class="chip">Home page, likely others</span><span class="chip">Effort M</span><span class="chip">Confidence: medium</span></div>
+    <dl class="f-grid">
+      <dt>Where</dt><dd>Home page on mobile; project pages to a lesser degree</dd>
+      <dt>What we saw</dt><dd>Lighthouse on an emulated mid-range phone over slow 4G: the largest image appears at 11.1 s, Speed Index 10.7 s, performance score 59. In our browser the home page was nearly blank at 4 s on desktop and 7 s on mobile, then faded in. The Wolverine project page reached its main content at 3.3 s (score 72).</dd>
+      <dt>Why it matters</dt><dd>Google rates Largest Contentful Paint over 4 s as poor and 2.5 s or less as good (<a href="https://web.dev/articles/vitals" target="_blank" rel="noopener">web.dev, Web Vitals</a>). A phone visitor arriving from search sees a white screen first.</dd>
+      <dt>Evidence</dt><dd><div class="shots">
+        <a href="screenshots/03-home-mobile-at-7s.jpg" target="_blank"><img src="screenshots/03-home-mobile-at-7s.jpg" alt="2FORM home on mobile at 7 seconds: white screen with menu icon"><span>Home, mobile, at 7 s</span></a>
+        <a href="screenshots/01-home-desktop-at-4s.jpg" target="_blank"><img src="screenshots/01-home-desktop-at-4s.jpg" alt="2FORM home on desktop at 4 seconds: nearly blank page"><span>Home, desktop, at 4 s</span></a>
+        <a href="screenshots/13-pagespeed-home-mobile.jpg" target="_blank"><img src="screenshots/13-pagespeed-home-mobile.jpg" alt="PageSpeed Insights result: performance 59, no real-user data"><span>PageSpeed, home, mobile</span></a>
+      </div></dd>
+      <dt>What we'd do</dt><dd>Load the first slide first and at phone size, shorten the intro fade, and clear the items Lighthouse flags: render-blocking requests (about 1 s), short cache lifetimes (638 KiB), unused JavaScript (433 KiB). On project pages, compress photos (909 KiB estimated saving on Wolverine).</dd>
+      <dt>How we'd show it worked</dt><dd>Lighthouse mobile shows the largest image at or under 2.5 s on the home page across three runs.</dd>
+    </dl>
+  </article>
+
+  <article class="finding High" id="F-04">
+    <div class="f-head"><span class="f-id">F-04</span><h3>Make the contact page fit phones and make Send look like a button</h3></div>
+    <div class="f-meta"><span class="chip sev-High">High</span><span class="chip">Contact page, mobile</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>Where</dt><dd>Start Your Project page at 390 px wide</dd>
+      <dt>What we saw</dt><dd>The intro text and form run 12 to 26 px past the screen edge and are cut off mid-word ("answe", "QUESTIONS YO"). SEND is 12 px grey text with a near-white border, so it reads as a label, not a button. The phone number is plain text, not a tap-to-call link, and there is no clickable email. The email, phone and message fields have no linked label, so a screen reader announces blank fields. Phone is a required field.</dd>
+      <dt>Why it matters</dt><dd>This is the page where interest becomes an enquiry, and many first visits to a local architect come from a phone. WCAG 2.2 criteria 1.4.10 Reflow, 1.3.1 Info and Relationships, and 3.3.2 Labels or Instructions all apply.</dd>
+      <dt>Evidence</dt><dd><div class="shots">
+        <a href="screenshots/08-contact-mobile-top.jpg" target="_blank"><img src="screenshots/08-contact-mobile-top.jpg" alt="Contact page on mobile with text cut off at the right edge"><span>Contact, top, 390 px</span></a>
+        <a href="screenshots/09-contact-mobile-form.jpg" target="_blank"><img src="screenshots/09-contact-mobile-form.jpg" alt="Contact form fields running off the right edge"><span>Form fields, 390 px</span></a>
+        <a href="screenshots/10-contact-mobile-send.jpg" target="_blank"><img src="screenshots/10-contact-mobile-send.jpg" alt="Faint grey SEND text under the reCAPTCHA box"><span>SEND, 390 px</span></a>
+      </div></dd>
+      <dt>What we'd do</dt><dd>Rebuild the form to fit phones, with SEND as a filled orange button with rounded corners. Make the phone number tap-to-call, add a clickable email, link each label to its field, make phone optional, and add one line under the button on reply time, such as "We reply within two working days" (2FORM to confirm the real time).</dd>
+      <dt>How we'd show it worked</dt><dd>No clipped text at 390, 360 and 320 px; the button looks like a button; tapping the number opens the dialler. Google Tag Manager is already installed, so form starts and phone taps can be counted.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-05">
+    <div class="f-head"><span class="f-id">F-05</span><h3>End the Process, Services and Cost pages with a consultation button</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Key pages</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>72 of the 73 pages end after their last paragraph or photo with no contact link or button; the only exception is the contact page itself. The Design Guides page ends with "FREE CONSULTATION! -Contact us today" as plain text with no link.</dd>
+      <dt>Why it matters</dt><dd>These are the pages people read while deciding. A visible next step at the end keeps them moving (LIFT, clarity; Nielsen heuristic 7).</dd>
+      <dt>What we'd do</dt><dd>Close each page with one line and a button: "Talk through your project in a free one-hour consultation", linking to the contact page.</dd>
+      <dt>How we'd show it worked</dt><dd>The button appears at the end of each page; clicks are tracked.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-06">
+    <div class="f-head"><span class="f-id">F-06</span><h3>Darken the body text so it passes contrast</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Sitewide</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>Body text is 14 px, light weight (300), grey #808080 on white: a contrast ratio of 3.95 to 1. Lighthouse flags contrast on the Wolverine page. Menu text uses the same grey at 13 to 15 px.</dd>
+      <dt>Why it matters</dt><dd>WCAG 2.2 criterion 1.4.3 asks for 4.5 to 1 for normal text. Thin grey text is also hard to read on a phone outdoors.</dd>
+      <dt>Evidence</dt><dd><div class="shots"><a href="screenshots/06-process-desktop.jpg" target="_blank"><img src="screenshots/06-process-desktop.jpg" alt="Process page on desktop with light grey body text"><span>Process, desktop</span></a></div></dd>
+      <dt>What we'd do</dt><dd>Use #595959 or darker (about 7 to 1) at regular weight (400) for body, menu and captions.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-07">
+    <div class="f-head"><span class="f-id">F-07</span><h3>Keep each page's own title after it loads, and give each page one main heading</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Sitewide</span><span class="chip">Effort S</span><span class="chip">Confidence: medium</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The Process page's HTML title is "Our Architecture Process | From Vision to Built Reality". Once the site's script runs, the browser tab changes to "2FORM Architecture". Firecrawl's rendered view showed the same generic title on Our Team, FAQ and Awards. The titles in the page code come from each page's first photo label, so 14 project pages are titled with a file name, such as "PPC_INPRO_TEMPLE_SMALLjpg" on Palmo Peace Center, and 38 end in a stray number. The Process page has no H1; its title is an H2.</dd>
+      <dt>Why it matters</dt><dd>Google renders scripts and recommends avoiding JavaScript that changes meta tags (<a href="https://developers.google.com/search/docs/crawling-indexing/special-tags" target="_blank" rel="noopener">Google Search Central, meta tags</a>). Which title Google shows is unknown without Search Console.</dd>
+      <dt>What we'd do</dt><dd>Stop the script from replacing page titles, and make each page's title its main heading (H1).</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-08">
+    <div class="f-head"><span class="f-id">F-08</span><h3>Give each category heading a real page, or stop linking it</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Category headings</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>None of the seven category headings shows content. Five (Who We Are, What We Do, Health Care, In Progress, Free Resources) return 404 with a copy of the home page. Residential and Commercial answer 200 but load a blank page titled "404 - Page not found".</dd>
+      <dt>Why it matters</dt><dd>Anyone arriving by a shared link or search lands on a blank page; Google treats it as a "soft 404".</dd>
+      <dt>Evidence</dt><dd><div class="shots"><a href="screenshots/11-commercial-menu-url-blank.jpg" target="_blank"><img src="screenshots/11-commercial-menu-url-blank.jpg" alt="Blank white page at the Commercial heading address"><span>/COMMERCIAL/, desktop</span></a></div></dd>
+      <dt>What we'd do</dt><dd>Turn each heading into an overview of its projects, as the Custom Homes grid already does, or remove the link from the heading.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-09">
+    <div class="f-head"><span class="f-id">F-09</span><h3>Bring awards and a client quote onto the home and contact pages</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Home and contact</span><span class="chip">Effort S to M</span><span class="chip">Confidence: medium</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>Fifteen named testimonials, more than thirty awards and a full team page exist, but the home and contact pages show none of them.</dd>
+      <dt>Why it matters</dt><dd>Proof beside the decision eases doubt (LIFT, anxiety). One of the two peers shows an award across the top of its first screen.</dd>
+      <dt>What we'd do</dt><dd>Place one strong quote and two or three recent awards (Best of Eugene 2026, Nichiha Project of the Year 2026, Best of Houzz) near the contact form and on the home page, then compare form starts before and after.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Low" id="F-10">
+    <div class="f-head"><span class="f-id">F-10</span><h3>Let the whole page scroll, not only the text box</h3></div>
+    <div class="f-meta"><span class="chip sev-Low">Low</span><span class="chip">Text pages, desktop</span><span class="chip">Effort M</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The site locks the page and moves the text inside a 625 px box with its own scrollbar. Checked in desktop Chrome on 3 Dec 2026: the mouse wheel scrolls the text when the pointer is over the text column, and all six phases are reachable. With the pointer over the sidebar or the margins, nothing moves. The text is cut off at the bottom edge of the box, which can look like the end of the page.</dd>
+      <dt>Why it matters</dt><dd>Most visitors scroll with the pointer over the content, so most will get through. Anyone whose pointer rests on the sidebar or the margin will think the page is stuck, and the cut-off last line hides that there is more below.</dd>
+      <dt>What we'd do</dt><dd>Make text pages scroll like a normal page. Where the platform does not allow that, fade the bottom edge of the box so it clearly reads as "more below".</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-11">
+    <div class="f-head"><span class="f-id">F-11</span><h3>Correct the typos and conflicting facts across the site</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Sitewide</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The Cost page gives fees of around 8 to 12% of construction cost; the FAQ says 8 to 15%. The Cost page cites savings of up to 30% on energy over 20 years with no source. The team page has "Office Mananger" and "Bjarke Ingeles"; Design Guides asks "How Can You Get Started Yoday?". The Evergreen Sutherlin building is 16,000 sf on its project page and 15,000 square feet in the testimonials; Aaron Whitney has 29 years of experience on the team page and 31 in a June 2026 announcement. Two project descriptions still say the work will be finished in 2026.</dd>
+      <dt>Why it matters</dt><dd>Architects sell precision. A buyer comparing firms reads small slips and mismatched numbers as a sign of how the drawings will be handled.</dd>
+      <dt>What we'd do</dt><dd>Proofread every page against one fact sheet (fees, sizes, dates, titles), pick one fee range, and source or drop the energy figure. The full list of slips is in all-pages.csv.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-15">
+    <div class="f-head"><span class="f-id">F-15</span><h3>Give every project page its story</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">62 project pages</span><span class="chip">Effort M</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>Twelve project pages show photos with no words at all, among them Blue River Cabin, Bend, Fox Hollow Communal and Mount Tom. Of the 62 project pages, 27 leave out the location, the year or the team, and only 8 of all 73 pages carry a client quote. The Wolverine page shows how strong a full story is.</dd>
+      <dt>Why it matters</dt><dd>Project pages are the proof a buyer looks for, and they are what search engines match to searches such as "hillside home architect Oregon". A page of photos with no words gives neither.</dd>
+      <dt>What we'd do</dt><dd>Write a short story for each project in the Wolverine format: place, year, team, the problem and how the design solved it, and a client quote where one exists.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Medium" id="F-16">
+    <div class="f-head"><span class="f-id">F-16</span><h3>Fix the broken and stray links</h3></div>
+    <div class="f-meta"><span class="chip sev-Medium">Medium</span><span class="chip">Several pages</span><span class="chip">Effort S</span><span class="chip">Confidence: high</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The Evergreen Sutherlin page links to /BLOG/Overview/1 and the Timberidge page to /BLOG/6; both return 404. In the menu code that search engines read, five project links point to the platform's own address (two-form.live.photofolio.com) instead of 2-form.com, and the In Progress menu links to a River Loop page that shows only "PROTECTED CONTENT".</dd>
+      <dt>What we'd do</dt><dd>Repoint or remove the two Blog links, point every menu link at 2-form.com, and take the protected page out of the menu and the sitemap.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Low" id="F-12">
+    <div class="f-head"><span class="f-id">F-12</span><h3>Tidy the search housekeeping</h3></div>
+    <div class="f-meta"><span class="chip sev-Low">Low</span><span class="chip">Sitewide</span><span class="chip">Effort S to M</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>Every page carries a keywords tag of about 250 phrases, which Google does not use. The About and FAQ descriptions are keyword lists rather than sentences. www.2-form.com serves the site without redirecting to 2-form.com. The sitemap lists 991 addresses: 876 single gallery-photo views, 75 thumbnail views and 36 PDFs, with only 73 real pages. No business structured data was found. The Jones and Roth page's canonical address contains a raw "&amp;". Several image file names include clients' surnames, which show to anyone who opens an image.</dd>
+      <dt>What we'd do</dt><dd>Remove the keywords tag; write two-sentence descriptions; redirect www to 2-form.com; limit the sitemap to real pages; add Organization or LocalBusiness structured data with the address and phone.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Low" id="F-13">
+    <div class="f-head"><span class="f-id">F-13</span><h3>Add a pause control to the home page slideshow</h3></div>
+    <div class="f-meta"><span class="chip sev-Low">Low</span><span class="chip">Home page</span><span class="chip">Effort S</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The slideshow advances on its own; we saw no pause control.</dd>
+      <dt>Why it matters</dt><dd>WCAG 2.2 criterion 2.2.2 Pause, Stop, Hide applies to content that moves for more than five seconds.</dd>
+    </dl>
+  </article>
+
+  <article class="finding Low" id="F-14">
+    <div class="f-head"><span class="f-id">F-14</span><h3>Host the slope guide on the site and name the link</h3></div>
+    <div class="f-meta"><span class="chip sev-Low">Low</span><span class="chip">Project pages</span><span class="chip">Effort S</span></div>
+    <dl class="f-grid">
+      <dt>What we saw</dt><dd>The Wolverine page offers "Download our short guide here", linking to an Adobe Acrobat share page. Lighthouse flags the link text.</dd>
+      <dt>What we'd do</dt><dd>Host the PDF on the Design Guides page and name the link "Download the building-on-a-slope guide (PDF)".</dd>
+    </dl>
+  </article>
+
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="h-limits">
+  <h2 id="h-limits">Limits of this audit</h2>
+  <div class="note">
+    <ul class="plain">
+      <li>One evaluator. Research on expert reviews shows a single reviewer finds a fraction of the problems and that reviewers disagree on severity, so the four High ratings need a second, independent rating.</li>
+      <li>Findings from a review are informed judgements. Visitor behaviour, enquiry numbers and search rankings were not observed.</li>
+      <li>Not tested: form submission and delivery, phone and email response, analytics setup, Search Console and indexing, rankings, keyboard tab order and Page Down scrolling, screen readers, 360 and 320 px widths, and real phones.</li>
+      <li>Speed figures are single lab runs. PageSpeed did not complete for the Process page after two attempts. Google holds no real-visitor data for the site.</li>
+      <li>Accessibility checks were a spot check against WCAG 2.2 AA. This report makes no claim about conformance.</li>
+      <li>The site can change after 3 Dec 2026.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="appendix" aria-labelledby="h-appendix">
+  <h2 id="h-appendix">Appendix</h2>
+  <h3 style="margin-bottom:10px">Screenshots</h3>
+  <div class="gallery">
+    <a href="screenshots/01-home-desktop-at-4s.jpg" target="_blank"><img src="screenshots/01-home-desktop-at-4s.jpg" alt="Home, desktop, at 4 seconds"><span>01 Home, desktop, 4 s</span></a>
+    <a href="screenshots/02-home-desktop-loaded.jpg" target="_blank"><img src="screenshots/02-home-desktop-loaded.jpg" alt="Home, desktop, loaded"><span>02 Home, desktop, loaded</span></a>
+    <a href="screenshots/03-home-mobile-at-7s.jpg" target="_blank"><img src="screenshots/03-home-mobile-at-7s.jpg" alt="Home, mobile, at 7 seconds"><span>03 Home, mobile, 7 s</span></a>
+    <a href="screenshots/04-home-mobile-at-15s.jpg" target="_blank"><img src="screenshots/04-home-mobile-at-15s.jpg" alt="Home, mobile, at 15 seconds"><span>04 Home, mobile, 15 s</span></a>
+    <a href="screenshots/05-mobile-menu-open.jpg" target="_blank"><img src="screenshots/05-mobile-menu-open.jpg" alt="Mobile menu open"><span>05 Mobile menu</span></a>
+    <a href="screenshots/06-process-desktop.jpg" target="_blank"><img src="screenshots/06-process-desktop.jpg" alt="Process page, desktop"><span>06 Process, desktop</span></a>
+    <a href="screenshots/07-process-mobile.jpg" target="_blank"><img src="screenshots/07-process-mobile.jpg" alt="Process page, mobile"><span>07 Process, mobile</span></a>
+    <a href="screenshots/08-contact-mobile-top.jpg" target="_blank"><img src="screenshots/08-contact-mobile-top.jpg" alt="Contact page top, mobile"><span>08 Contact, mobile, top</span></a>
+    <a href="screenshots/09-contact-mobile-form.jpg" target="_blank"><img src="screenshots/09-contact-mobile-form.jpg" alt="Contact form, mobile"><span>09 Contact form, mobile</span></a>
+    <a href="screenshots/10-contact-mobile-send.jpg" target="_blank"><img src="screenshots/10-contact-mobile-send.jpg" alt="Send button, mobile"><span>10 Send, mobile</span></a>
+    <a href="screenshots/11-commercial-menu-url-blank.jpg" target="_blank"><img src="screenshots/11-commercial-menu-url-blank.jpg" alt="Commercial heading address, blank"><span>11 /COMMERCIAL/</span></a>
+    <a href="screenshots/12-wolverine-project-desktop.jpg" target="_blank"><img src="screenshots/12-wolverine-project-desktop.jpg" alt="Wolverine Residence project page"><span>12 Wolverine project</span></a>
+    <a href="screenshots/13-pagespeed-home-mobile.jpg" target="_blank"><img src="screenshots/13-pagespeed-home-mobile.jpg" alt="PageSpeed Insights, home, mobile"><span>13 PageSpeed, home</span></a>
+    <a href="screenshots/14-peer-arborsouth-mobile.jpg" target="_blank"><img src="screenshots/14-peer-arborsouth-mobile.jpg" alt="Arbor South mobile home"><span>14 Peer: Arbor South</span></a>
+    <a href="screenshots/15-peer-agate-desktop.jpg" target="_blank"><img src="screenshots/15-peer-agate-desktop.jpg" alt="Agate Architecture desktop home"><span>15 Peer: Agate</span></a>
+  </div>
+
+  <h3 style="margin:24px 0 10px">Speed tests (Lighthouse 13.6.0, mobile, slow 4G)</h3>
+  <div class="tscroll"><table>
+    <thead><tr><th>Page</th><th>Perf.</th><th>Access.</th><th>SEO</th><th>First paint</th><th>Main content</th><th>Blocking</th><th>Layout shift</th></tr></thead>
+    <tbody class="mono">
+      <tr><td>Home</td><td>59</td><td>100</td><td>100</td><td>0.9 s</td><td>11.1 s</td><td>290 ms</td><td>0.054</td></tr>
+      <tr><td>Wolverine Residence</td><td>72</td><td>90</td><td>92</td><td>3.3 s</td><td>3.3 s</td><td>320 ms</td><td>0.004</td></tr>
+      <tr><td>Process</td><td colspan="7">Did not complete (two attempts)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:8px">The home page's 100 for accessibility and SEO reflects how little content it has for the tool to test.</p>
+
+  <h3 style="margin:24px 0 10px">First-screen comparison</h3>
+  <div class="tscroll"><table>
+    <thead><tr><th>Firm</th><th>Says what it does in words on the first screen</th><th>Proof on the first screen</th></tr></thead>
+    <tbody>
+      <tr><td>2FORM Architecture</td><td>No, tagline inside the logo only</td><td>No</td></tr>
+      <tr><td>Arbor South Architecture</td><td>Yes, "Sustainable Meaningful Architecture from Eugene, Oregon Since 1983" (mobile)</td><td>Years in practice</td></tr>
+      <tr><td>Agate Architecture</td><td>Yes, "Residential and Commercial Building Designs"</td><td>Award banner across the top</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:8px">Only the first screen was compared. Both peers were chosen because they appear for "architect Eugene Oregon custom homes" and offer a similar mix of residential and commercial work.</p>
+
+  <h3 style="margin:24px 0 10px">Sources</h3>
+  <ul class="plain">
+    <li><a href="https://developers.google.com/search/docs/essentials/technical" target="_blank" rel="noopener">Google Search technical requirements</a>, Google Search Central, updated 18 Dec 2025, opened 3 Dec 2026</li>
+    <li><a href="https://developers.google.com/search/docs/crawling-indexing/special-tags" target="_blank" rel="noopener">Meta tags and attributes that Google supports</a>, Google Search Central, updated 10 Dec 2025, opened 3 Dec 2026</li>
+    <li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener">Web Vitals</a>, web.dev</li>
+    <li><a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">Web Content Accessibility Guidelines 2.2</a>, W3C</li>
+    <li><a href="https://www.w3.org/TR/WCAG-EM/" target="_blank" rel="noopener">WCAG-EM 2, Website Accessibility Conformance Evaluation Methodology</a>, W3C, July 2026</li>
+    <li><a href="https://www.nngroup.com/articles/ux-expert-reviews/" target="_blank" rel="noopener">UX Expert Reviews</a> and <a href="https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/" target="_blank" rel="noopener">Severity Ratings for Usability Problems</a>, Nielsen Norman Group</li>
+    <li><a href="https://www.conversion.com/framework/the-lift-model/" target="_blank" rel="noopener">The LIFT Model</a>, Conversion</li>
+    <li><a href="https://cxl.com/blog/heuristic-analysis/" target="_blank" rel="noopener">Heuristic Analysis for UX</a>, CXL</li>
+  </ul>
+</section>
+
+</div>
+
+<footer>Prepared 3 December 2026. Evidence files sit beside this report in the audit folder (screenshots and sitemap-urls.txt).</footer>
+</div>
+
+<script>
+(function(){
+  var NAMES={D:"In place",C:"Could be better",N:"Weak",X:"Missing",R:"Not relevant",U:"Not checked"};
+  var COLORS={D:"--done",C:"--imp",N:"--work",X:"--not",R:"--na",U:"--unk"};
+  var S=[
+   ["First screen",[
+    ["Clear in five seconds what the firm does, for whom and where","X","Home shows a slideshow and menu only; the tagline sits inside the logo image."],
+    ["Headline states the offer in the visitor's words","X","No headline on the home page."],
+    ["One main call to action visible without scrolling, mobile too","N","Desktop: orange Start Your Project in the menu. Mobile: hidden behind the menu icon."],
+    ["Call-to-action label says what happens next","C","\"Start your project\" is clear; \"Book a free one-hour consultation\" would name the real next step."],
+    ["Hero shows real work","D","Own project photography throughout."],
+    ["Nothing large covers the first screen","D","No popups, chat or cookie banner seen."],
+    ["First proof near the top","X","Awards and testimonials sit two clicks deep."]]],
+   ["Navigation, header and footer",[
+    ["Menu labels clear, about seven items","C","Eight top-level items with plain labels; \"In Progress\" may read as a status rather than a project list."],
+    ["Same menu everywhere, current page shown","D","Current page highlighted in the sidebar."],
+    ["Logo returns home","U","Not tested."],
+    ["Contact reachable from every page","D","Start Your Project in the desktop sidebar and the mobile menu."],
+    ["Mobile menu opens and closes cleanly","C","Clear full-screen list; the same icon closes it. Back button not tested."],
+    ["Sticky mobile header stays small","D","Thin top bar with icon and logo."],
+    ["Footer with contact, area, key links and privacy","X","No footer; address and phone only on the contact page; no privacy policy found."]]],
+   ["Offer and page flow",[
+    ["Pages answer buyer questions in order","N","Answers exist on separate pages; the home page answers none."],
+    ["Each section leads into the next","N","72 of 73 pages end without a next step."],
+    ["Process steps are concrete","D","Six named phases in plain words."],
+    ["Cost addressed","C","Open fee page (8 to 12%); the FAQ says 8 to 15%."],
+    ["Objections answered","D","FAQ covers budget, involvement, permits and timeline."],
+    ["Copy specific to this firm","C","Project pages are specific; About and Services lean on general phrases."],
+    ["Direct landing on an inner page works","N","Content stands alone, but there is no next step and the menu address of the page returns 404."]]],
+   ["Proof and trust",[
+    ["Real work with context","C","Wolverine tells the full story; 12 of 62 project pages have no text and 27 leave out place, year or team."],
+    ["Testimonials carry names and roles","D","Fifteen testimonials with names, roles and organisations."],
+    ["Reviews link to where they live","N","Houzz linked as an icon only; no rating shown."],
+    ["People behind the firm visible","D","Team page with photos, licences and education."],
+    ["Awards where they help","N","Strong record, listed on one page only."],
+    ["Contact details real and consistent","D","Address and phone match Houzz and Yelp."],
+    ["Site looks maintained","N","Recent awards, but typos (\"Office Mananger\"), mismatched facts and copy about work \"to be finished in 2026\"."]]],
+   ["Contact and conversion",[
+    ["Contact routes easy to use","N","Phone is plain text, not tap-to-call; no clickable email."],
+    ["Call to action repeats down the page","X","72 of 73 pages end without a contact link or button."],
+    ["Form asks only what is needed, labels visible","N","Six required items plus reCAPTCHA; phone required."],
+    ["Form says what happens next and when","X","Only a generic sent message."],
+    ["Errors explained beside the field","U","Forms are never submitted in an audit."],
+    ["Booking tool works","R","No booking tool; consultation requested through the form."],
+    ["Form delivery and thank-you step","U","Needs the owner to confirm."]]],
+   ["Visual design and consistency",[
+    ["Small palette, no near-duplicate colours","C","Orange and greys; two close oranges reported by Firecrawl's brand scan, not confirmed by eye."],
+    ["One type scale","D","One family; consistent sizes."],
+    ["Buttons consistent, with states","N","The form's SEND reads as grey text."],
+    ["Icons from one set","D","Social icons match."],
+    ["Spacing gives room","D","Generous white space."],
+    ["Visual hierarchy","N","Grey light text at one weight makes intros, quotes and body look equal."],
+    ["Images sharp and well cropped","D","Professional photography."],
+    ["Feels like one design","D","Consistent sidebar layout."]]],
+   ["Mobile",[
+    ["No sideways scroll or clipped text","X","Contact page cut off at 390 px; 360 and 320 not tested."],
+    ["Body text at least 16 px","D","Visual check on Process at 390 px; not measured."],
+    ["Tap targets at least 24 px","D","Large menu rows; radio labels tappable."],
+    ["Layouts reflow","N","Process reflows well; the contact page does not."],
+    ["Hover-only content has a tap alternative","U","Not tested."]]],
+   ["Usability heuristics",[
+    ["Visibility of system status","N","Home is near blank for 4 to 7 s with no loading sign."],
+    ["Match with the real world","D","Plain language; FAQ explains the phases."],
+    ["User control and freedom","D","Menu closes with the same icon."],
+    ["Consistency and standards","N","Menu addresses differ from the addresses search engines use."],
+    ["Error prevention","U","Form not submitted."],
+    ["Recognition rather than recall","D","Current page shown in the menu."],
+    ["Flexibility and efficiency","C","No direct contact from content pages."],
+    ["Aesthetic and minimalist design","D","Clean and calm."],
+    ["Help users recover from errors","N","The Commercial heading address shows a blank page titled 404."],
+    ["Help and documentation","D","FAQ and design guides."]]],
+   ["Performance (lab, mobile)",[
+    ["Main content within 2.5 s","X","Home 11.1 s; Wolverine 3.3 s."],
+    ["Layout does not jump","D","0.054 home; 0.004 Wolverine."],
+    ["Main thread stays free","N","290 ms and 320 ms blocking; Lighthouse treats 200 ms as good."],
+    ["Images sized and in modern formats","N","909 KiB estimated saving on Wolverine."],
+    ["Fonts load cleanly","D","10 ms estimated saving only."],
+    ["Third-party scripts justified","C","About 430 KiB of unused JavaScript."],
+    ["Real-visitor speed data","U","Google has no field data for the site."]]],
+   ["Accessibility (spot check)",[
+    ["Text contrast at least 4.5 to 1","X","Body text measures 3.95 to 1."],
+    ["Useful alt text","N","134 of 793 gallery images use file names as alt text; 59 of 62 images on Design Guides have none."],
+    ["One H1, headings in order","N","Process page has no H1."],
+    ["Keyboard use and visible focus","U","Tab order not tested; see F-10."],
+    ["Form fields labelled","X","Email, phone and message fields have no linked label."],
+    ["Moving content can be paused","N","Home slideshow with no pause control seen."],
+    ["Page language set","D","lang is en."]]],
+   ["Search and sharing",[
+    ["Unique title and description per page","X","Replaced by script after loading; 14 project titles are file names; About and FAQ descriptions are keyword lists."],
+    ["Indexable, one host, canonical","X","Menu addresses return 404; www does not redirect."],
+    ["Link preview tags","D","Page-specific preview title, text and image on real addresses."],
+    ["Business structured data","X","None found on home or Process."],
+    ["Sitemap and robots.txt","C","Both present; the sitemap is mostly single gallery photos."],
+    ["Search Console, rankings, traffic","U","Needs owner access."]]],
+   ["Technical health",[
+    ["HTTPS and one-step redirects","N","http to https in one step; www does not redirect."],
+    ["No error pages in key journeys","X","16 of 21 menu addresses return 404; two in-page links go to missing Blog pages."],
+    ["No visible script errors","U","Console not reviewed."],
+    ["Missing pages return 404 with a way back","C","Correct status; the body is a copy of the home page."],
+    ["Privacy notice and consent","N","Tag Manager, Analytics and Clarity load; no privacy policy found."]]]
+  ];
+  // Impact and effort per row (1 low to 3 high), same order as the rows above.
+  var IE=["32,31,31,21,21,21,21","21,21,11,31,22,11,21","32,21,31,21,21,22,31","32,31,21,21,21,21,11","31,31,21,21,21,11,31",
+          "11,11,21,11,11,22,21,11","31,21,21,31,11","22,21,11,32,11,11,21,11,21,11","32,21,22,21,11,12,21","21,11,21,21,21,11,11","22,32,11,21,11,31","21,32,11,11,21"];
+  function prio(rating, imp){
+    if(["C","N","X"].indexOf(rating)<0) return null;
+    if(imp===3 && rating!=="C") return "High";
+    if((imp===2 && rating!=="C") || (imp===3 && rating==="C")) return "Medium";
+    return "Low";
+  }
+  function bar(v, cls){ return '<span class="bar'+(cls?' '+cls:'')+'" role="img" aria-label="'+v+' of 3"><span style="width:'+Math.round(v/3*100)+'%"></span></span>'; }
+  var PV={High:3,Medium:2,Low:1};
+  var lg=document.getElementById("legend");
+  ["D","C","N","X","U","R"].forEach(function(k){var s=document.createElement("span");s.innerHTML='<span class="dot" style="background:var('+COLORS[k]+')"></span>'+NAMES[k];lg.appendChild(s);});
+  var dg=document.getElementById("donut-grid"), sheet=document.getElementById("sheet");
+  S.forEach(function(sec, si){
+    var ie=IE[si].split(",");
+    var c={D:0,C:0,N:0,X:0,R:0,U:0}; sec[1].forEach(function(r){c[r[1]]++;});
+    var applicable=c.D+c.C+c.N+c.X;
+    var r=56, circ=2*Math.PI*r, len=applicable?circ*c.D/applicable:0;
+    var d=document.createElement("div"); d.className="donut";
+    d.innerHTML='<h3>'+sec[0]+'</h3><svg viewBox="0 0 140 140" role="img" aria-label="'+c.D+' of '+applicable+' items done">'+
+      '<circle r="'+r+'" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="18"></circle>'+
+      '<circle r="'+r+'" cx="70" cy="70" fill="none" stroke="var(--blue)" stroke-width="18" stroke-dasharray="'+len+' '+(circ-len)+'" transform="rotate(-90 70 70)"></circle>'+
+      '<text x="70" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="22" fill="var(--ink)">'+c.D+'/'+applicable+'</text></svg>'+
+      '<div class="c">'+c.D+' of '+applicable+' in place</div><div class="c">'+[c.X?c.X+' missing':'', c.N?c.N+' weak':'', c.C?c.C+' could be better':''].filter(Boolean).join(', ')+'</div>'+(c.U?'<div class="c">'+c.U+' not checked</div>':'');
+    dg.appendChild(d);
+    var rows=sec[1].map(function(row, ri){
+      var imp=+ie[ri][0], eff=+ie[ri][1], p=prio(row[1], imp);
+      return '<tr><td>'+row[0]+'<span class="ev">'+row[2]+'</span></td><td><span class="rate r-'+row[1]+'">'+NAMES[row[1]]+'</span></td><td data-label="Impact">'+bar(imp)+'</td><td data-label="Effort">'+bar(eff)+'</td><td data-label="Priority">'+(p?bar(PV[p],'p-'+p)+'<span class="plabel">'+p+'</span>':'')+'</td></tr>';
+    }).join("");
+    var s=document.createElement("div"); s.className="sheet-sec";
+    s.innerHTML='<div class="tscroll"><table class="sheet-table"><thead><tr><th>'+sec[0]+' <span style="font-weight:400;font-size:.85rem">('+c.D+' of '+applicable+' in place)</span></th><th>Evaluation</th><th>Impact</th><th>Effort</th><th>Priority</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    sheet.appendChild(s);
+  });
+
+  // Tabs, routed on the hash so a view can be linked.
+  var tabs=[].slice.call(document.querySelectorAll(".tab")), panels=[].slice.call(document.querySelectorAll(".panel"));
+  function show(name, target){
+    panels.forEach(function(p){ p.hidden = p.id !== "p-"+name; });
+    tabs.forEach(function(t){ t.setAttribute("aria-selected", t.getAttribute("data-tab")===name ? "true" : "false"); });
+    var el = target && document.getElementById(target);
+    if(el) el.scrollIntoView(); else document.querySelector(".tabs").scrollIntoView();
+  }
+  function route(){
+    var h=location.hash.slice(1);
+    if(/^F-\d+$/.test(h)) show("audit", h);
+    else if(h==="checklist" || h==="audit") show(h);
+    else if(h) { var el=document.getElementById(h), p=el && el.closest(".panel"); if(p) show(p.id.slice(2), h); else show("overview"); }
+    else { panels.forEach(function(p){ p.hidden = p.id !== "p-overview"; }); }
+  }
+  tabs.forEach(function(t){ t.addEventListener("click", function(){
+    var name=t.getAttribute("data-tab"); show(name);
+    try { if(history.replaceState) history.replaceState(null, "", "#"+name); } catch(e) {}
+  }); });
+  [].slice.call(document.querySelectorAll('a[href^="#F-"]')).forEach(function(a){ a.addEventListener("click", function(ev){
+    var id=a.getAttribute("href").slice(1); ev.preventDefault(); show("audit", id);
+    try { if(history.replaceState) history.replaceState(null, "", "#"+id); } catch(e) {}
+  }); });
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Has its own repo (revcadence-audits)
+publish/
+
+# Link into the private Obsidian vault
+.claude/skills/
